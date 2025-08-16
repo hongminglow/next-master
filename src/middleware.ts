@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+const locales = ["en", "zh"];
+
 export function middleware(request: NextRequest) {
   const token = request.cookies.get("token")?.value;
   const { pathname } = request.nextUrl;
@@ -9,7 +11,18 @@ export function middleware(request: NextRequest) {
     `Middleware: ${pathname}, Token: ${token ? "exists" : "missing"}`
   );
 
+  const pathnameHasLocale = locales.some(
+    (locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
+  );
+
+  // force bypass middleware
   return NextResponse.next();
+
+  if (pathnameHasLocale) return;
+
+  // redirect if there is no locale
+  request.nextUrl.pathname = `/en${pathname}`;
+  return NextResponse.redirect(request.nextUrl);
 
   // Define protected routes
   const protectedRoutes = ["/en/dashboard"];
